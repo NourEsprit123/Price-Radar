@@ -1,0 +1,66 @@
+version: "3.9"
+
+services:
+  # ─── PostgreSQL ───────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: priceradar-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: priceradar
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/migrations/0001_init.sql:/docker-entrypoint-initdb.d/0001_init.sql
+      - ./backend/migrations/0002_add_scoop.sql:/docker-entrypoint-initdb.d/0002_add_scoop.sql
+      - ./backend/migrations/0003_categories.sql:/docker-entrypoint-initdb.d/0003_categories.sql
+      - ./backend/migrations/0004_category_labels.sql:/docker-entrypoint-initdb.d/0004_category_labels.sql
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d priceradar"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ─── Go Backend ───────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: priceradar-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/priceradar?sslmode=disable
+      PORT: "8080"
+    ports:
+      - "8888:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api/categories || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Next.js Frontend ─────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8888
+    container_name: priceradar-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8888
+      INTERNAL_API_URL: http://backend:8080
+    ports:
+      - "3001:3000"
+
+volumes:
+  postgres_data:

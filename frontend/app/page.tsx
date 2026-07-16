@@ -46,11 +46,15 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   const maxPriceVal = searchParams.max_price ? Number(searchParams.max_price) : undefined;
   const page     = Number(searchParams.page) || 1;
 
-  const [categories, data] = await Promise.all([
+ // 1. Appel sécurisé
+  const [categories, rawData] = await Promise.all([
     getCategories().catch(() => [] as CategoryNode[]),
     getProducts({ category, search, source, min_price: minPriceVal, max_price: maxPriceVal, page })
-      .catch(() => ({ products: [], total: 0, page: 1, page_size: 24 })),
+      .catch(() => null),
   ]);
+
+  // 2. Création d'une variable de données "sûre" pour éviter le plantage
+  const data = rawData || { products: [], total: 0, page: 1, page_size: 24 };
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.page_size));
 
@@ -241,12 +245,12 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
             <span className="results-count">{data.total.toLocaleString("fr-TN")} résultats</span>
           </div>
 
-          {/* Grid */}
-          {data.products.length === 0 ? (
+         {/* Grid */}
+          {(!data.products || data.products.length === 0) ? (
             <div className="empty-state">
-              <div className="empty-icon">🔍</div>
-              <h3>Aucun produit trouvé</h3>
-              <p>Essayez d&apos;élargir vos critères ou réinitialisez les filtres.</p>
+              <div className="empty-icon">⏳</div>
+              <h3>Aucun produit disponible</h3>
+              <p>La base de données est vide ou aucun produit ne correspond à vos critères.</p>
               <Link href="/" className="btn-primary">Tout réinitialiser</Link>
             </div>
           ) : (

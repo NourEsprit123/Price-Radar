@@ -5,8 +5,8 @@ export default function Header() {
     <header className="site-header">
       <div className="header-inner">
         <Link href="/" className="logo">
-          <span className="logo-mark">⚡</span>
-          PriceRadar&nbsp;<span className="logo-sub">TN</span>
+          <span className="logo-mark">🚀</span>
+          TunisTech Price&nbsp;<span className="logo-sub">TN</span>
         </Link>
         <nav className="nav">
           <Link href="/" className="nav-active">Catalogue</Link>

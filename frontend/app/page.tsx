@@ -89,7 +89,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
       {/* ── HERO ── */}
       <section className="hero-banner">
         <div className="hero-content">
-          <span className="hero-pill">⚡ Comparateur de prix tunisien</span>
+          <span className="hero-pill">🚀 Comparateur de prix tunisien</span>
           <h1>Trouvez le meilleur prix<br />en un instant</h1>
           <p>
             Recherche en temps réel parmi{" "}

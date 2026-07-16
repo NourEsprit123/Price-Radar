@@ -4,6 +4,11 @@ import (
 	"fmt"
 	"log"
 	"sync"
+	"strings"
+    "unicode"
+    "golang.org/x/text/runes"
+    "golang.org/x/text/transform"
+    "golang.org/x/text/unicode/norm"
 
 	"tunisianet-scraper/internal/models"
 	"tunisianet-scraper/internal/repository"
@@ -148,7 +153,8 @@ func toDBProduct(source string, p models.Product) models.DBProduct {
 	return models.DBProduct{
 		Source:       source,
 		SourceID:     p.ID,
-		Name:         p.Name,
+		// Appliquez la normalisation ici
+        Name:         normalizeName(p.Name),
 		Slug:         repository.Slugify(p.Name) + "-" + source,
 		PriceRaw:     p.Price,
 		PriceNumeric: repository.ParsePrice(p.Price),
@@ -157,4 +163,28 @@ func toDBProduct(source string, p models.Product) models.DBProduct {
 		Category:     p.Category,
 		InStock:      p.InStock,
 	}
+}
+
+
+
+func normalizeName(s string) string {
+    // 1. Conversion en minuscule
+    s = strings.ToLower(s)
+
+    // 2. Suppression des accents
+    t := transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
+    s, _, _ = transform.String(t, s)
+
+    // 3. Remplacer les caractères spéciaux par des espaces (garder lettres et chiffres)
+    var sb strings.Builder
+    for _, r := range s {
+        if unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsSpace(r) {
+            sb.WriteRune(r)
+        } else {
+            sb.WriteRune(' ') // Remplacer le caractère spécial par un espace
+        }
+    }
+    
+    // 4. Nettoyage des espaces multiples
+    return strings.Join(strings.Fields(sb.String()), " ")
 }

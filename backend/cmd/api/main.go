@@ -26,9 +26,19 @@ func main() {
 	productRepo := repository.NewProductRepository(db)
 	categoryRepo := repository.NewCategoryRepository(db)
 	runRepo := repository.NewScrapeRunRepository(db)
-	orchestrator := services.NewOrchestrator(productRepo, runRepo)
 
-	productHandler := handlers.NewProductHandler(productRepo, categoryRepo)
+
+	// Initialiser le client Elasticsearch
+esClient, err := repository.NewESClient() 
+if err != nil {
+    log.Fatalf("failed to connect to elasticsearch: %v", err)
+}
+
+	// Mise à jour de l'orchestrator
+orchestrator := services.NewOrchestrator(productRepo, runRepo, esClient)
+
+// Mise à jour du handler
+productHandler := handlers.NewProductHandler(productRepo, categoryRepo, esClient)
 	adminHandler := handlers.NewAdminHandler(orchestrator, runRepo, productRepo)
 
 	e := echo.New()

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getProducts, getCategories, type CategoryNode } from "@/lib/api";
 import ProductCard from "@/components/ProductCard";
+import SearchBar from "@/components/SearchBar";
 
 export const dynamic = "force-dynamic";
 
@@ -99,22 +100,12 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         </div>
 
         {/* Inline search bar inside hero */}
-        <form className="hero-search-form" method="get" action="/">
-          {category && <input type="hidden" name="category" value={category} />}
-          <div className="hero-search-bar">
-            <span className="hero-search-icon">🔍</span>
-            <input
-              type="text"
-              name="search"
-              id="hero-search"
-              className="hero-search-input"
-              placeholder="Rechercher un produit…"
-              defaultValue={search}
-              autoComplete="off"
-            />
-            <button type="submit" className="hero-search-btn">Rechercher</button>
-          </div>
-        </form>
+        // Remplacez votre section hero-search-form par ceci :
+
+{/* Inline search bar inside hero */}
+<div className="hero-search-form">
+  <SearchBar />
+</div>
       </section>
 
       {/* ── CATALOG LAYOUT ── */}

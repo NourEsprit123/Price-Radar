@@ -6,15 +6,21 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"tunisianet-scraper/internal/repository"
+	"github.com/elastic/go-elasticsearch/v8"
 )
 
 type ProductHandler struct {
 	repo     *repository.ProductRepository
 	catRepo  *repository.CategoryRepository
+	esClient *elasticsearch.Client // 2. Ajoutez le champ
 }
 
-func NewProductHandler(repo *repository.ProductRepository, catRepo *repository.CategoryRepository) *ProductHandler {
-	return &ProductHandler{repo: repo, catRepo: catRepo}
+func NewProductHandler(repo *repository.ProductRepository, catRepo *repository.CategoryRepository, es *elasticsearch.Client) *ProductHandler {
+    return &ProductHandler{
+        repo:     repo,
+        catRepo:  catRepo,
+        esClient: es, // <--- C'est ici la correction (on utilise le paramètre 'es')
+    }
 }
 
 // List handles GET /api/products?category=&search=&source=&min_price=&max_price=&page=&page_size=

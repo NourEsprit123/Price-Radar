@@ -13,6 +13,8 @@ import (
 	"tunisianet-scraper/internal/models"
 	"tunisianet-scraper/internal/repository"
 	"tunisianet-scraper/scraper"
+	// AJOUTEZ CETTE LIGNE :
+    "github.com/elastic/go-elasticsearch/v8"
 )
 
 // Orchestrator drives one full "run once" scraping pass across all sources
@@ -20,13 +22,19 @@ import (
 type Orchestrator struct {
 	productRepo *repository.ProductRepository
 	runRepo     *repository.ScrapeRunRepository
+	esClient    *elasticsearch.Client // <--- Ajoutez ceci
 
 	mu      sync.Mutex
 	running bool
 }
 
-func NewOrchestrator(productRepo *repository.ProductRepository, runRepo *repository.ScrapeRunRepository) *Orchestrator {
-	return &Orchestrator{productRepo: productRepo, runRepo: runRepo}
+// Mettez à jour le constructeur
+func NewOrchestrator(productRepo *repository.ProductRepository, runRepo *repository.ScrapeRunRepository, esClient *elasticsearch.Client) *Orchestrator {
+    return &Orchestrator{
+        productRepo: productRepo, 
+        runRepo:     runRepo,
+        esClient:    esClient,
+    }
 }
 
 func (o *Orchestrator) IsRunning() bool {
@@ -113,17 +121,30 @@ func (o *Orchestrator) scrapeSourceStreaming(runID int, source string, fn func(o
 	fn(func(batch []models.Product) {
 		for _, item := range batch {
 			dbProduct := toDBProduct(source, item)
+
+			// 1. Sauvegarde BD
 			if err := o.productRepo.Upsert(dbProduct); err != nil {
 				log.Printf("[orchestrator] source=%s: failed to save %q: %v", source, item.Name, err)
 				continue
 			}
+
+			// 2. Indexation Elasticsearch asynchrone
+			go func(p models.DBProduct) {
+				if err := repository.IndexProduct(o.esClient, p); err != nil {
+					log.Printf("[orchestrator] source=%s: erreur indexation ES pour %q: %v", source, p.Name, err)
+				}
+			}(dbProduct) // Important : on passe dbProduct en argument pour éviter les problèmes de capture de variable
+
 			saved++
 		}
+		
 		log.Printf("[orchestrator] source=%s: +%d products (total saved so far: %d)", source, len(batch), saved)
+		
 		if err := o.runRepo.UpdateProgress(runID, source, saved); err != nil {
 			log.Printf("[orchestrator] run %d: failed to update progress: %v", runID, err)
 		}
 	})
+	
 	log.Printf("[orchestrator] source=%s done: saved %d products total", source, saved)
 	return saved
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/elastic/go-elasticsearch/v8"
 	"github.com/elastic/go-elasticsearch/v8/esapi"
 	"tunisianet-scraper/internal/models"
+	"fmt" // <-- AJOUTEZ CECI
 )
 
 func NewESClient() (*elasticsearch.Client, error) {
@@ -18,19 +19,22 @@ func NewESClient() (*elasticsearch.Client, error) {
 }
 
 func IndexProduct(client *elasticsearch.Client, p models.DBProduct) error {
-	data, _ := json.Marshal(p)
-	req := esapi.IndexRequest{
-		Index:      "products",
-		DocumentID: p.Slug,
-		Body:       bytes.NewReader(data),
-		Refresh:    "true",
-	}
-	res, err := req.Do(context.Background(), client)
-	if err != nil {
-		return err
-	}
-	defer res.Body.Close()
-	return nil
+    // AJOUTEZ CE LOG ICI
+    fmt.Printf("DEBUG: Indexing product ID: '%s', Slug: '%s', CreatedAt: %v\n", p.ID, p.Slug, p.CreatedAt)
+
+    data, _ := json.Marshal(p)
+    req := esapi.IndexRequest{
+        Index:      "products",
+        DocumentID: p.Slug,
+        Body:       bytes.NewReader(data),
+        Refresh:    "true",
+    }
+    res, err := req.Do(context.Background(), client)
+    if err != nil {
+        return err
+    }
+    defer res.Body.Close()
+    return nil
 }
 
 // SearchProducts effectue une recherche floue (fautes de frappe tolérées)

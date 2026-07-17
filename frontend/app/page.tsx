@@ -100,7 +100,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         </div>
 
         {/* Inline search bar inside hero */}
-        // Remplacez votre section hero-search-form par ceci :
+       
 
 {/* Inline search bar inside hero */}
 <div className="hero-search-form">

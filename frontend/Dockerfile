@@ -3,7 +3,10 @@ FROM node:20-alpine AS deps
 
 WORKDIR /app
 COPY package.json ./
-RUN npm install
+# Remplacez votre ligne RUN npm install par ceci :
+RUN npm config set fetch-retry-maxtimeout 600000 && \
+    npm config set fetch-retries 5 && \
+    npm install
 
 # Stage 2: Builder
 FROM node:20-alpine AS builder

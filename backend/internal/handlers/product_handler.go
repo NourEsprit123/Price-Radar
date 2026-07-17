@@ -7,6 +7,8 @@ import (
 	"github.com/labstack/echo/v4"
 	"tunisianet-scraper/internal/repository"
 	"github.com/elastic/go-elasticsearch/v8"
+	// Ajoutez cette ligne précise :
+    "tunisianet-scraper/internal/models"
 )
 
 type ProductHandler struct {
@@ -24,6 +26,7 @@ func NewProductHandler(repo *repository.ProductRepository, catRepo *repository.C
 }
 
 // List handles GET /api/products?category=&search=&source=&min_price=&max_price=&page=&page_size=
+// List handles GET /api/products?category=&search=&source=&min_price=&max_price=&page=&page_size=
 func (h *ProductHandler) List(c echo.Context) error {
 	category := c.QueryParam("category")
 	search := c.QueryParam("search")
@@ -33,16 +36,27 @@ func (h *ProductHandler) List(c echo.Context) error {
 	page, _ := strconv.Atoi(c.QueryParam("page"))
 	pageSize, _ := strconv.Atoi(c.QueryParam("page_size"))
 
-	products, total, err := h.repo.List(category, search, source, minPrice, maxPrice, page, pageSize)
+	if page < 1 { page = 1 }
+	if pageSize < 1 || pageSize > 100 { pageSize = 24 }
+	offset := (page - 1) * pageSize
+
+	var products []models.DBProduct
+	var total int
+	var err error
+
+	// LOGIQUE DE SWITCH :
+	if search != "" {
+		// Appel Elasticsearch si un mot-clé est présent
+		products, total, err = repository.SearchProducts(h.esClient, search, offset, pageSize)
+	} else {
+		// Appel SQL (votre méthode existante)
+		products, total, err = h.repo.List(category, "", source, minPrice, maxPrice, page, pageSize)
+	}
+
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"error": err.Error()})
 	}
-	if page < 1 {
-		page = 1
-	}
-	if pageSize < 1 {
-		pageSize = 24
-	}
+
 	return c.JSON(http.StatusOK, echo.Map{
 		"products":  products,
 		"total":     total,
